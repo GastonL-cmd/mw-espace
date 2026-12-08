@@ -120,6 +120,22 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .mw-etat-ok { background: #DCFCE7; color: #166534; }
 .mw-etat-prep { background: #FEF3C7; color: #92400E; }
 .mw-src { font-size: 12px !important; }
+.mw-kpis { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 0 0 var(--cds-gap-lg); }
+.mw-kpi { background: #fff; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 14px 16px; }
+.mw-kpi .mw-k-l { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg-muted); }
+.mw-kpi .mw-k-v { margin: 4px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; color: #162A7A; font-variant-numeric: tabular-nums; }
+.mw-kpi .mw-k-c { margin: 2px 0 0; font-size: 12px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.mw-up { color: var(--color-ok) !important; } .mw-down { color: var(--color-bad) !important; }
+.mw-bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; background: #fff; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 14px; margin: 0 0 6px; }
+.mw-bar { flex: 1; display: flex; flex-direction: column-reverse; min-width: 0; height: 100%; }
+.mw-bar span { display: block; width: 100%; }
+.mw-bar .mw-b-site { background: #2446C6; border-radius: 0 0 2px 2px; } .mw-bar .mw-b-blog { background: #F59E0B; border-radius: 2px 2px 0 0; }
+.mw-leg { font-size: 12px; color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-lg); display: flex; gap: 14px; flex-wrap: wrap; }
+.mw-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.mw-tbl { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; font-size: 14px; margin: 0 0 var(--cds-gap-lg); }
+.mw-tbl td, .mw-tbl th { padding: 8px 12px; border-bottom: 1px solid var(--color-border-line); text-align: left; overflow-wrap: anywhere; }
+.mw-tbl th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-fg-muted); font-weight: 600; }
+.mw-tbl td.n, .mw-tbl th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mw-choix { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
 .mw-choix[hidden], .mw-dash[hidden] { display: none; }
 .mw-choix-grid { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
@@ -161,9 +177,12 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
   </section>
   <section class="mw-panel" id="p-chiffres" hidden>
     <h2 class="mw-h2">Chiffres de l'agence</h2>
-    <p class="mw-sub">Pas encore branchés : aucun chiffre n'est affiché tant qu'il ne vient pas directement de sa source.</p>
+    <p class="mw-sub">Google Analytics (site morningway.fr et blog), relevé toutes les heures, 28 derniers jours comparés aux 28 d'avant. Les autres sources restent à brancher : aucun chiffre n'est affiché sans sa source.</p>
+    <div data-draw="ga"></div>
+    <h3 class="mw-theme">Autres sources</h3>
     <div class="mw-grid" data-draw="chiffres"></div>
   </section>
+  <section class="mw-panel" id="p-process" hidden><div data-draw="process"></div></section>
   <section class="mw-panel" id="p-axes" hidden>
     <h2 class="mw-h2">Axes d'amélioration de cet espace</h2>
     <div class="mw-list" data-draw="axes"></div>
@@ -193,7 +212,7 @@ dash.draw('espaces', function (box) {
     box.append(k);
   });
 });
-var ONGLETS = [['agence', 'Idées agence'], ['contenu', 'Idées de contenu'], ['clients', 'Clients'], ['chiffres', 'Chiffres'], ['axes', 'Axes d’amélioration']];
+var ONGLETS = [['agence', 'Idées agence'], ['contenu', 'Idées de contenu'], ['process', 'Process Webinar'], ['clients', 'Clients'], ['chiffres', 'Chiffres'], ['axes', 'Axes d’amélioration']];
 var courant = (function () { try { return localStorage.getItem('mw_app_onglet') || 'agence'; } catch (e) { return 'agence'; } })();
 function montrer(id) {
   courant = id;
@@ -207,7 +226,7 @@ dash.draw('onglets', function (box) {
   box.replaceChildren();
   ONGLETS.forEach(function (o) {
     var b = el('button', 'mw-tab', o[1]); b.type = 'button'; b.dataset.id = o[0]; b.setAttribute('role', 'tab');
-    var n = (o[0] === 'agence' || o[0] === 'contenu') ? nb(o[0]) : null;
+    var n = (o[0] === 'agence' || o[0] === 'contenu') ? nb(o[0]) : o[0] === 'process' ? nb('process-webinar') : null;
     if (n != null) b.append(el('span', 'mw-nb', '(' + n + ')'));
     b.addEventListener('click', function () { montrer(o[0]); });
     box.append(b);
@@ -242,6 +261,25 @@ function listeIdees(box, id, titre, sous, avecTop) {
 }
 dash.draw('agence', function (box) { listeIdees(box, 'agence', 'Idées agence', 'Axes d’amélioration de MorningWay encore ouverts, par thème.', true); });
 dash.draw('contenu', function (box) { listeIdees(box, 'contenu', 'Idées de contenu', 'Blog, reels, posts : ce qui reste à produire ou à améliorer.', false); });
+dash.draw('process', function (box) {
+  var d = dash.data('process-webinar'); if (d.status !== 'ok') return; box.replaceChildren();
+  var aR = d.data.filter(function (x) { return x.statut === 'À reproduire'; }).length;
+  box.append(el('h2', 'mw-h2', 'Process Webinar'), el('p', 'mw-sub', 'Tout ce qu’il faut faire pour lancer un webinaire client, tiré du webi d’Ethic Invest du 10/12/2026 (itérations du 02 au 08/12). « À reproduire » : en place chez Ethic Invest, à refaire. « À améliorer » : leçon pas encore appliquée. ' + aR + ' à reproduire, ' + (d.data.length - aR) + ' à améliorer.'));
+  var phases = [];
+  d.data.forEach(function (x) { if (phases.indexOf(x.phase) < 0) phases.push(x.phase); });
+  var n = 0;
+  phases.forEach(function (ph) {
+    var items = d.data.filter(function (x) { return x.phase === ph; });
+    box.append(el('p', 'mw-theme', ph + ' · ' + items.length));
+    var l = el('div', 'mw-list');
+    items.forEach(function (x) {
+      n++; var it = el('div', 'mw-item'); var t = el('p'); var b = el('strong', null, x.titre); t.append(b, document.createTextNode(' : ' + x.detail));
+      it.append(el('span', 'mw-n', 'n° ' + n), t, el('span', 'mw-st' + (x.statut === 'À reproduire' ? ' mw-st-cours' : ' mw-st-attente'), x.statut));
+      l.append(it);
+    });
+    box.append(l);
+  });
+});
 dash.draw('clients', function (box) {
   var d = dash.data('clients'); if (d.status !== 'ok') return; box.replaceChildren();
   d.data.forEach(function (c) {
@@ -257,6 +295,46 @@ dash.draw('chiffres', function (box) {
   d.data.forEach(function (c) {
     var k = el('article', 'mw-card'); k.append(el('span', 'mw-etat', c.etat), el('h3', null, c.titre), el('p', 'mw-src', 'Source : ' + c.source)); box.append(k);
   });
+});
+dash.loader('inscrits_direct', { fn: function () { return { rows: [] }; } });
+function fmt(n) { return Math.round(n).toLocaleString('fr-FR'); }
+function evol(a, b) { if (!b) return ['pas de comparaison', '']; var p = Math.round((a - b) / b * 100); return [(p > 0 ? '+' : '') + p + ' % vs 28 j d’avant (' + fmt(b) + ')', p > 0 ? 'mw-up' : p < 0 ? 'mw-down' : '']; }
+dash.draw('ga', function (box) {
+  var r = dash.data('ga_resume');
+  box.replaceChildren();
+  if (r.status !== 'ok') { box.append(el('p', 'mw-sub', dash.data('inscrits_direct').status === 'loading' ? 'Chargement des chiffres Google Analytics…' : 'Google Analytics n’a pas encore répondu (premier relevé en attente ou script à installer).')); return; }
+  var k = el('div', 'mw-kpis');
+  r.data.forEach(function (x) {
+    [['visiteurs', 'Visiteurs'], ['sessions', 'Sessions'], ['vues', 'Pages vues']].forEach(function (m) {
+      var c = el('div', 'mw-kpi'), e = evol(x[m[0]], x[m[0] + '_avant']);
+      c.append(el('p', 'mw-k-l', x.lieu + ' · ' + m[1]), el('p', 'mw-k-v', fmt(x[m[0]])), el('p', 'mw-k-c ' + e[1], e[0])); k.append(c);
+    });
+  });
+  box.append(k);
+  var j = dash.data('ga_jours');
+  if (j.status === 'ok' && j.data.length) {
+    var max = Math.max.apply(null, j.data.map(function (d) { return d.Site + d.Blog; })) || 1;
+    var bars = el('div', 'mw-bars');
+    j.data.forEach(function (d) {
+      var b = el('div', 'mw-bar'); b.title = d.jour.slice(8, 10) + '/' + d.jour.slice(5, 7) + ' : site ' + d.Site + ', blog ' + d.Blog;
+      var s1 = el('span', 'mw-b-site'); s1.style.height = (d.Site / max * 100) + '%';
+      var s2 = el('span', 'mw-b-blog'); s2.style.height = (d.Blog / max * 100) + '%';
+      b.append(s1, s2); bars.append(b);
+    });
+    var leg = el('p', 'mw-leg'); leg.innerHTML = '<span><i style="background:#2446C6"></i>Site</span><span><i style="background:#F59E0B"></i>Blog</span><span>Visiteurs par jour, du ' + j.data[0].jour.slice(8, 10) + '/' + j.data[0].jour.slice(5, 7) + ' au ' + j.data[j.data.length - 1].jour.slice(8, 10) + '/' + j.data[j.data.length - 1].jour.slice(5, 7) + '</span>';
+    box.append(bars, leg);
+  }
+  function table(titre, entetes, lignes) {
+    if (!lignes.length) return;
+    box.append(el('p', 'mw-theme', titre));
+    var t = el('table', 'mw-tbl'), tr = el('tr');
+    entetes.forEach(function (h) { tr.append(el('th', h[1] ? 'n' : null, h[0])); }); t.append(tr);
+    lignes.forEach(function (l) { var r2 = el('tr'); l.forEach(function (v, i) { r2.append(el('td', entetes[i][1] ? 'n' : null, entetes[i][1] ? fmt(v) : v)); }); t.append(r2); });
+    box.append(t);
+  }
+  var p = dash.data('ga_pages'), so = dash.data('ga_sources');
+  if (p.status === 'ok') table('Pages les plus vues · 28 jours', [['Page'], ['Vues', 1], ['Visiteurs', 1]], p.data.map(function (x) { return [(x.lieu === 'Blog' ? 'blog' : 'site') + ' ' + x.page, x.vues, x.visiteurs]; }));
+  if (so.status === 'ok') table('D’où viennent les visites · 28 jours', [['Canal'], ['Sessions', 1]], so.data.map(function (x) { return [x.canal, x.sessions]; }));
 });
 dash.draw('axes', function (box) {
   var d = dash.data('axes'); if (d.status !== 'ok') return; box.replaceChildren();
