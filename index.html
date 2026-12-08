@@ -120,8 +120,31 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .mw-etat-ok { background: #DCFCE7; color: #166534; }
 .mw-etat-prep { background: #FEF3C7; color: #92400E; }
 .mw-src { font-size: 12px !important; }
+.mw-choix { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.mw-choix[hidden], .mw-dash[hidden] { display: none; }
+.mw-choix-grid { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.mw-esp { font: inherit; text-align: left; color: inherit; text-decoration: none; background: #fff; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: 10px; cursor: pointer; min-height: 170px; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.mw-esp:hover { border-color: #2446C6; box-shadow: 0 8px 24px rgba(36, 70, 198, .12); transform: translateY(-2px); }
+.mw-esp-off { cursor: default; opacity: .6; }
+.mw-esp-off:hover { border-color: var(--color-border-line); box-shadow: none; transform: none; }
+.mw-esp-logo { height: 40px; display: flex; align-items: center; }
+.mw-esp-logo img { max-height: 40px; max-width: 150px; width: auto; }
+.mw-esp-logo .mw-wm { margin: 0; font-size: 20px; }
+.mw-esp h3 { margin: 0; font-size: 17px; }
+.mw-esp p { margin: 0; color: var(--color-fg-muted); font-size: 13px; }
+.mw-esp .mw-go { margin-top: auto; color: #2446C6; font-weight: 700; font-size: 14px; }
+.mw-retour { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 14px; border-radius: 999px; border: 1px dashed #94A3B8; background: transparent; color: var(--color-fg-muted); cursor: pointer; }
 </style>
-<div class="mw">
+<div class="mw-choix" id="mw-choix">
+  <header class="mw-hero">
+    <p class="mw-wm"><span>Morning</span><span>Way</span></p>
+    <p class="mw-kicker">Portail MorningWay · Gaston et Sana L</p>
+    <h1 class="mw-title">Choisis un espace</h1>
+    <p class="mw-lede">L’espace de l’agence, ou celui d’un client. Un espace client s’ouvre sur son adresse, avec ton accès MorningWay (vue agence).</p>
+  </header>
+  <div class="mw-choix-grid" data-draw="espaces"></div>
+</div>
+<div class="mw mw-dash" id="mw-dash" hidden>
   <header class="mw-hero">
     <p class="mw-wm"><span>Morning</span><span>Way</span></p>
     <p class="mw-kicker">Espace agence · Gaston et Sana L</p>
@@ -147,6 +170,29 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
   </section>
 </div>
 <script>
+function entrer() { document.getElementById('mw-choix').hidden = true; document.getElementById('mw-dash').hidden = false; try { sessionStorage.setItem('mw_app_dans', '1'); } catch (e) {} window.scrollTo(0, 0); }
+function choisir() { document.getElementById('mw-dash').hidden = true; document.getElementById('mw-choix').hidden = false; try { sessionStorage.removeItem('mw_app_dans'); } catch (e) {} window.scrollTo(0, 0); }
+(function () { var dans = false; try { dans = sessionStorage.getItem('mw_app_dans') === '1'; } catch (e) {} if (dans) entrer(); })();
+dash.draw('espaces', function (box) {
+  var c = dash.data('clients'), lg = dash.data('logos'); if (c.status !== 'ok') return;
+  var logos = lg.status === 'ok' ? lg.data : {};
+  box.replaceChildren();
+  var mw = el('button', 'mw-esp'); mw.type = 'button';
+  var l0 = el('div', 'mw-esp-logo'); var wm = el('p', 'mw-wm'); wm.append(el('span', null, 'Morning'), el('span', null, 'Way')); l0.append(wm);
+  mw.append(l0, el('h3', null, 'MorningWay'), el('p', null, 'Idées agence et contenu, clients, chiffres, axes d’amélioration.'), el('span', 'mw-go', 'Entrer →'));
+  mw.addEventListener('click', entrer); box.append(mw);
+  c.data.forEach(function (x) {
+    if (x.etat === 'Pas prévu') return;
+    var ok = !!x.espace;
+    var k = el(ok ? 'a' : 'div', 'mw-esp' + (ok ? '' : ' mw-esp-off'));
+    if (ok) k.href = x.espace;
+    var lo = el('div', 'mw-esp-logo');
+    if (x.logo && logos[x.logo]) { var im = el('img'); im.src = logos[x.logo]; im.alt = x.client; lo.append(im); } 
+    k.append(lo, el('h3', null, x.client + (x.contact && x.contact !== '—' ? ' · ' + x.contact : '')), el('p', null, x.etat + (ok ? ' · ' + x.espace.replace('https://', '') : '')));
+    k.append(el('span', 'mw-go', ok ? 'Ouvrir l’espace →' : 'Bientôt'));
+    box.append(k);
+  });
+});
 var ONGLETS = [['agence', 'Idées agence'], ['contenu', 'Idées de contenu'], ['clients', 'Clients'], ['chiffres', 'Chiffres'], ['axes', 'Axes d’amélioration']];
 var courant = (function () { try { return localStorage.getItem('mw_app_onglet') || 'agence'; } catch (e) { return 'agence'; } })();
 function montrer(id) {
@@ -166,6 +212,7 @@ dash.draw('onglets', function (box) {
     b.addEventListener('click', function () { montrer(o[0]); });
     box.append(b);
   });
+  var r = el('button', 'mw-retour', '← Changer d’espace'); r.type = 'button'; r.addEventListener('click', choisir); box.append(r);
   montrer(ONGLETS.some(function (o) { return o[0] === courant; }) ? courant : 'agence');
 });
 function listeIdees(box, id, titre, sous, avecTop) {
