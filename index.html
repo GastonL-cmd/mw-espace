@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>MorningWay · Espace agence</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232446C6'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='800' font-size='17' fill='%23fff' text-anchor='middle'%3EM%3C/text%3E%3Ccircle cx='25' cy='23' r='2.6' fill='%23F59E0B'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+:root {
+  --color-fg: #0F172A; --color-fg-muted: #64748B; --color-border-line: #E2E8F0;
+  --color-panel: #FFFFFF; --color-bg: #F6F7FB; --color-ok: #15803D; --color-bad: #DC2626;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 16px; --cds-gap-lg: 24px; --cds-gap-xl: 40px;
+  --cds-pad-md: 12px; --cds-pad-lg: 20px; --cds-pad-xl: 32px; --cds-radius: 14px;
+  --font-anthropic-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-anthropic-serif: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cds-font-size-body: 15px; --cds-font-size-caption: 13px; --cds-text-secondary: #64748B;
+  --cds-surface-popover: #FFFFFF; --cds-border: #E2E8F0; --cds-shadow-popover: 0 8px 24px rgba(15, 23, 42, .12);
+  --cds-chart-muted: #CBD5E1; --cds-ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); line-height: 1.45; }
+.mw-wrap { max-width: 1160px; margin: 0 auto; padding: 28px 20px 48px; }
+.mw-foot { max-width: 1160px; margin: 0 auto; padding: 0 20px 40px; font-size: 12px; color: var(--color-fg-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.mw-foot b { color: #2446C6; }
+.mw-gate { max-width: 520px; margin: 18vh auto; padding: 32px; background: #fff; border: 1px solid var(--color-border-line); border-radius: 14px; text-align: center; }
+.mw-gate h1 { font-size: 22px; margin: 0 0 8px; }
+.mw-gate p { color: var(--color-fg-muted); margin: 0; }
+.dash-skeleton { color: transparent !important; background: linear-gradient(90deg, #EEF1F6, #F7F8FB, #EEF1F6); background-size: 200% 100%; border-radius: 6px; animation: mw-sk 1.2s linear infinite; }
+@keyframes mw-sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.mw-maj { display: inline-flex; align-items: center; gap: 6px; }
+.mw-badge { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--color-border-line); font-size: 13px; font-weight: 600; color: #162A7A; }
+.mw-badge[hidden] { display: none; }
+.mw-badge { border-radius: 14px; align-items: flex-start; }
+.mw-badge .mw-badge-dot { margin-top: 5px; flex: none; }
+.mw-badge-txt { display: flex; flex-direction: column; gap: 3px; font-weight: 500; }
+.mw-src::before { content: '✓ '; color: #15803D; font-weight: 700; }
+.mw-src-alerte { color: #9A3412; font-weight: 600; }
+.mw-src-alerte::before { content: ''; }
+.mw-badge-alerte { color: #9A3412; border-color: #FDBA74; background: #FFF7ED; }
+.mw-badge-alerte .mw-badge-dot { background: #EA580C; }
+.mw-badge-dot { width: 8px; height: 8px; border-radius: 50%; background: #15803D; box-shadow: 0 0 0 0 rgba(21, 128, 61, .5); animation: mw-pulse 2s infinite; }
+@keyframes mw-pulse { 0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, .45); } 70% { box-shadow: 0 0 0 8px rgba(21, 128, 61, 0); } 100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); } }
+.mw-foot a { color: var(--color-fg-muted); }
+.mw-login { max-width: 400px; margin: 12vh auto; padding: 32px 28px; background: #fff; border: 1px solid var(--color-border-line); border-radius: 16px; box-shadow: 0 10px 30px rgba(15, 23, 42, .06); display: flex; flex-direction: column; gap: 14px; }
+.mw-login-wm { margin: 0 0 6px; font-weight: 800; font-size: 24px; letter-spacing: -.02em; }
+.mw-login-wm span:first-child { color: #2446C6; }
+.mw-login-wm span:last-child { color: #F59E0B; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.mw-login h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; color: #162A7A; }
+.mw-login-sub, .mw-login-foot { margin: 0; color: var(--color-fg-muted); font-size: 14px; }
+.mw-login-foot { font-size: 12px; text-align: center; }
+.mw-login-foot a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.mw-login label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.mw-login input:not([type=checkbox]) { font: inherit; font-size: 16px; font-weight: 400; padding: 11px 12px; border: 1px solid #CBD5E1; border-radius: 10px; outline: none; }
+.mw-login input:focus { border-color: #2446C6; box-shadow: 0 0 0 3px rgba(36, 70, 198, .15); }
+.mw-login .mw-check { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; color: var(--color-fg-muted); }
+.mw-login button { font: inherit; font-weight: 700; font-size: 15px; padding: 12px; border: 0; border-radius: 10px; background: #2446C6; color: #fff; cursor: pointer; }
+.mw-login button:disabled { opacity: .6; cursor: default; }
+.mw-login-logos { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 6px; }
+.mw-login-logos .mw-login-wm { margin: 0; }
+.mw-login-x { color: #CBD5E1; font-size: 20px; font-weight: 300; }
+.mw-login-logo { height: 40px; width: auto; display: block; }
+.mw-login-err { margin: 0; min-height: 18px; color: var(--color-bad); font-size: 13px; }
+/* Mobile (contrôle du 08/12) : pied caché tant qu'on n'est pas connecté, case plus grande, bandeau resserré. */
+.mw-foot[hidden] { display: none; }
+.mw-login .mw-check { padding: 8px 0; cursor: pointer; }
+.mw-login .mw-check input { width: 18px; height: 18px; margin: 0; flex: none; }
+.mw-foot a { display: inline-block; padding: 8px 0; }
+.mw-badge .mw-m { display: none; }
+@media (max-width: 600px) {
+  .mw-badge .mw-d { display: none; }
+  .mw-badge .mw-m { display: inline; }
+  .mw-badge { font-size: 12px; padding: 6px 10px; }
+  .mw-badge-txt { gap: 1px; }
+  .mw-login { margin: 6vh auto; }
+}
+</style>
+</head>
+<body>
+<div class="mw-wrap" id="mw-root"></div>
+<div class="mw-foot" id="mw-foot" hidden><span>Espace <b>MorningWay</b> · réservé à Gaston et Sana L · confidentiel</span><span><span id="mw-maj"></span> · <a href="#" id="mw-sortir">Se déconnecter</a></span></div>
+<template id="mw-page"><style>
+.mw { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.mw-hero { background: #fff; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xl) var(--cds-pad-lg); }
+.mw-wm { font-weight: 800; letter-spacing: -0.02em; font-size: 22px; margin: 0 0 var(--cds-gap-md); }
+.mw-wm span:first-child { color: #2446C6; }
+.mw-wm span:last-child { color: #F59E0B; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.mw-kicker { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #2446C6; margin: 0 0 var(--cds-gap-sm); }
+.mw-title { font-weight: 800; font-size: clamp(26px, 5vw, 36px); letter-spacing: -0.025em; line-height: 1.1; margin: 0 0 var(--cds-gap-sm); color: #162A7A; }
+.mw-lede { margin: 0; color: var(--color-fg-muted); max-width: 64ch; }
+.mw-tabs { display: flex; gap: 8px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; background: var(--color-bg); padding: 8px 0; }
+.mw-tab { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--color-border-line); background: #fff; color: var(--color-fg); cursor: pointer; }
+.mw-tab[aria-selected="true"] { background: #2446C6; border-color: #2446C6; color: #fff; }
+.mw-tab .mw-nb { font-weight: 500; opacity: .75; margin-left: 4px; }
+.mw-panel[hidden] { display: none; }
+.mw-h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 var(--cds-gap-sm); }
+.mw-sub { color: var(--color-fg-muted); font-size: 14px; margin: 0 0 var(--cds-gap-md); }
+.mw-top { background: #fff; border: 1px solid #FCD34D; border-left: 4px solid #F59E0B; border-radius: var(--cds-radius); padding: var(--cds-pad-lg); margin: 0 0 var(--cds-gap-lg); }
+.mw-top ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.mw-theme { margin: var(--cds-gap-lg) 0 var(--cds-gap-sm); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-fg-muted); }
+.mw-list { display: flex; flex-direction: column; gap: 8px; }
+.mw-item { background: #fff; border: 1px solid var(--color-border-line); border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; }
+.mw-item .mw-n { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; color: var(--color-fg-muted); padding-top: 2px; }
+.mw-item p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.mw-st { justify-self: start; grid-column: 2; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #EEF2FF; color: #3730A3; }
+.mw-st-cours { background: #DCFCE7; color: #166534; }
+.mw-st-attente { background: #FEF3C7; color: #92400E; }
+.mw-grid { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.mw-card { background: #fff; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: 8px; }
+.mw-card h3 { margin: 0; font-size: 17px; }
+.mw-card p { margin: 0; color: var(--color-fg-muted); font-size: 14px; }
+.mw-card a { color: #2446C6; font-weight: 600; font-size: 14px; }
+.mw-etat { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #F1F5F9; color: #475569; }
+.mw-etat-ok { background: #DCFCE7; color: #166534; }
+.mw-etat-prep { background: #FEF3C7; color: #92400E; }
+.mw-src { font-size: 12px !important; }
+</style>
+<div class="mw">
+  <header class="mw-hero">
+    <p class="mw-wm"><span>Morning</span><span>Way</span></p>
+    <p class="mw-kicker">Espace agence · Gaston et Sana L</p>
+    <h1 class="mw-title">Le tableau de bord de MorningWay</h1>
+    <p class="mw-lede">Les idées de l'agence et de contenu, l'état des espaces clients et, bientôt, les chiffres de l'agence. Les idées viennent directement du fichier d'idées centralisées : une seule liste, tenue par Claude.</p>
+  </header>
+  <nav class="mw-tabs" role="tablist" data-draw="onglets"></nav>
+  <section class="mw-panel" id="p-agence"><div data-draw="agence"></div></section>
+  <section class="mw-panel" id="p-contenu" hidden><div data-draw="contenu"></div></section>
+  <section class="mw-panel" id="p-clients" hidden>
+    <h2 class="mw-h2">Espaces clients</h2>
+    <p class="mw-sub">Un portail par client, aux couleurs MorningWay. Le client ne voit que sa vue ; vous voyez la vue agence.</p>
+    <div class="mw-grid" data-draw="clients"></div>
+  </section>
+  <section class="mw-panel" id="p-chiffres" hidden>
+    <h2 class="mw-h2">Chiffres de l'agence</h2>
+    <p class="mw-sub">Pas encore branchés : aucun chiffre n'est affiché tant qu'il ne vient pas directement de sa source.</p>
+    <div class="mw-grid" data-draw="chiffres"></div>
+  </section>
+  <section class="mw-panel" id="p-axes" hidden>
+    <h2 class="mw-h2">Axes d'amélioration de cet espace</h2>
+    <div class="mw-list" data-draw="axes"></div>
+  </section>
+</div>
+<script>
+var ONGLETS = [['agence', 'Idées agence'], ['contenu', 'Idées de contenu'], ['clients', 'Clients'], ['chiffres', 'Chiffres'], ['axes', 'Axes d’amélioration']];
+var courant = (function () { try { return localStorage.getItem('mw_app_onglet') || 'agence'; } catch (e) { return 'agence'; } })();
+function montrer(id) {
+  courant = id;
+  try { localStorage.setItem('mw_app_onglet', id); } catch (e) {}
+  ONGLETS.forEach(function (o) { var p = document.getElementById('p-' + o[0]); if (p) p.hidden = o[0] !== id; });
+  document.querySelectorAll('.mw-tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.id === id ? 'true' : 'false'); });
+}
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function nb(id) { var d = dash.data(id); return d.status === 'ok' ? d.data.length : null; }
+dash.draw('onglets', function (box) {
+  box.replaceChildren();
+  ONGLETS.forEach(function (o) {
+    var b = el('button', 'mw-tab', o[1]); b.type = 'button'; b.dataset.id = o[0]; b.setAttribute('role', 'tab');
+    var n = (o[0] === 'agence' || o[0] === 'contenu') ? nb(o[0]) : null;
+    if (n != null) b.append(el('span', 'mw-nb', '(' + n + ')'));
+    b.addEventListener('click', function () { montrer(o[0]); });
+    box.append(b);
+  });
+  montrer(ONGLETS.some(function (o) { return o[0] === courant; }) ? courant : 'agence');
+});
+function listeIdees(box, id, titre, sous, avecTop) {
+  var d = dash.data(id); if (d.status !== 'ok') return;
+  box.replaceChildren();
+  box.append(el('h2', 'mw-h2', titre), el('p', 'mw-sub', sous));
+  if (avecTop) {
+    var t = dash.data('top');
+    if (t.status === 'ok' && t.data.length) {
+      var w = el('div', 'mw-top'); w.append(el('h3', 'mw-h2', 'Top 5'));
+      var ol = el('ol'); t.data.forEach(function (x) { ol.append(el('li', null, x.texte)); }); w.append(ol); box.append(w);
+    }
+  }
+  var themes = [];
+  d.data.forEach(function (x) { if (themes.indexOf(x.theme) < 0) themes.push(x.theme); });
+  themes.forEach(function (th) {
+    var items = d.data.filter(function (x) { return x.theme === th; });
+    box.append(el('p', 'mw-theme', th + ' · ' + items.length));
+    var l = el('div', 'mw-list');
+    items.forEach(function (x) {
+      var it = el('div', 'mw-item'); it.append(el('span', 'mw-n', 'n° ' + x.n), el('p', null, x.texte));
+      it.append(el('span', 'mw-st' + (x.statut === 'En cours' ? ' mw-st-cours' : x.statut === 'En attente' ? ' mw-st-attente' : ''), x.statut));
+      l.append(it);
+    });
+    box.append(l);
+  });
+}
+dash.draw('agence', function (box) { listeIdees(box, 'agence', 'Idées agence', 'Axes d’amélioration de MorningWay encore ouverts, par thème.', true); });
+dash.draw('contenu', function (box) { listeIdees(box, 'contenu', 'Idées de contenu', 'Blog, reels, posts : ce qui reste à produire ou à améliorer.', false); });
+dash.draw('clients', function (box) {
+  var d = dash.data('clients'); if (d.status !== 'ok') return; box.replaceChildren();
+  d.data.forEach(function (c) {
+    var k = el('article', 'mw-card');
+    k.append(el('span', 'mw-etat' + (c.etat === 'En ligne' ? ' mw-etat-ok' : c.etat === 'En préparation' ? ' mw-etat-prep' : ''), c.etat));
+    k.append(el('h3', null, c.client + (c.contact && c.contact !== '—' ? ' · ' + c.contact : '')), el('p', null, c.note));
+    if (c.espace) { var a = el('a', null, c.espace.replace('https://', '') + ' →'); a.href = c.espace; a.target = '_blank'; a.rel = 'noopener'; k.append(a); }
+    box.append(k);
+  });
+});
+dash.draw('chiffres', function (box) {
+  var d = dash.data('chiffres'); if (d.status !== 'ok') return; box.replaceChildren();
+  d.data.forEach(function (c) {
+    var k = el('article', 'mw-card'); k.append(el('span', 'mw-etat', c.etat), el('h3', null, c.titre), el('p', 'mw-src', 'Source : ' + c.source)); box.append(k);
+  });
+});
+dash.draw('axes', function (box) {
+  var d = dash.data('axes'); if (d.status !== 'ok') return; box.replaceChildren();
+  d.data.forEach(function (x, i) { var it = el('div', 'mw-item'); it.append(el('span', 'mw-n', String(i + 1)), el('p', null, x.titre + ' : ' + x.detail)); box.append(it); });
+});
+</script>
+</template>
+<script>
+(function () {
+  var LIVE_URL = '';
+  var root = document.getElementById('mw-root');
+  function gate(titre, texte) {
+    root.innerHTML = '<div class="mw-gate"><h1></h1><p></p></div>';
+    root.querySelector('h1').textContent = titre; root.querySelector('p').textContent = texte;
+  }
+  function b64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+
+  // Mini moteur : mêmes fonctions que la page d'origine (data, calc, draw, loader, refresh).
+  var store = {}, calcs = {}, draws = {}, loaders = {}, mounted = new Map();
+  window.dash = {
+    colors: ['#2446C6', '#F59E0B', '#162A7A', '#64748B'],
+    data: function (id) {
+      if (store[id]) return store[id];
+      var c = calcs[id];
+      if (!c) return { status: 'missing' };
+      var args = [];
+      for (var i = 0; i < c.inputs.length; i++) { var d = dash.data(c.inputs[i]); if (d.status !== 'ok') return { status: d.status }; args.push(d.data); }
+      try { return { status: 'ok', data: c.fn.apply(null, args) }; } catch (e) { return { status: 'error', error: e }; }
+    },
+    calc: function (id, spec) { calcs[id] = spec; },
+    draw: function (name, spec) { draws[name] = spec; },
+    loader: function (id, spec) { loaders[id] = spec; },
+    refresh: function (id) { if (id === 'inscrits_direct') chargerDirect(); }
+  };
+  function dessiner() {
+    document.querySelectorAll('[data-draw]').forEach(function (el) {
+      var spec = draws[el.dataset.draw];
+      if (!spec) return;
+      try {
+        if (typeof spec === 'function') spec(el);
+        else { var m = mounted.get(el); if (!m) { m = spec.mount(el); mounted.set(el, m); } if (spec.update) spec.update(el, m); }
+      } catch (e) { console.error(el.dataset.draw, e); }
+    });
+  }
+  var token = null, majAuto = null, sourcesAuto = [], perimesAuto = [], majSources = {}, publieIso = null, vue = 'agence', dernierInscrit = null;
+  function appliquerAuto(a) {
+    if (!a || !a.maj || !a.sources || !a.sources.length) return;
+    Object.keys(a.datasets || {}).forEach(function (id) { if (a.datasets[id] && a.datasets[id].length) store[id] = { status: 'ok', data: a.datasets[id] }; });
+    if (a.chiffres && a.chiffres.length && store.chiffres && store.chiffres.status === 'ok') {
+      var rows = store.chiffres.data.map(function (r) { return Object.assign({}, r); });
+      a.chiffres.forEach(function (p) { var r = rows.find(function (x) { return x.id === p.id; }); if (r) { r.valeur = p.valeur; if (p.periode) r.periode = p.periode; } });
+      store.chiffres = { status: 'ok', data: rows };
+    }
+    majAuto = a.maj; sourcesAuto = a.sources; perimesAuto = a.perimes || []; majSources = a.majSources || {};
+    badge();
+  }
+  // Total des inscrits en direct : base du CRM (posée par MorningWay dans la feuille) + inscrits arrivés depuis par le flux.
+  function totalDirect(j) {
+    var b = j.auto && j.auto.base; if (!b || !b.total || !store.chiffres || store.chiffres.status !== 'ok') return;
+    var lignes = (j.values || []).slice(1);
+    var eu = lignes.filter(function (r) { return r.indexOf('Europe') !== -1; }).length;
+    var maintenant = new Date().toLocaleString('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ', ').replace(':', ' h ');
+    var rows = store.chiffres.data.map(function (r) { return Object.assign({}, r); });
+    rows.forEach(function (r) {
+      if (r.id === 'inscrits') { r.valeur = b.total + lignes.length; r.periode = 'en direct, au ' + maintenant + ' (Maroc), tests exclus'; }
+      if (r.id === 'europe' && b.europe) { r.valeur = b.europe + eu; r.periode = 'en direct, au ' + maintenant + ' (Maroc)'; }
+    });
+    store.chiffres = { status: 'ok', data: rows };
+  }
+  // Calendrier : un envoi « Programmé » dont l'heure est passée passe en « Fait » tout seul.
+  // Heure lue dans « quand » (ex. « 20 h 55 », « 9 h 15 (Maroc) ») : heure de Paris sauf mention « Maroc ».
+  function calendrierAuto() {
+    var c = store.calendrier; if (!c || c.status !== 'ok') return;
+    var change = false;
+    var rows = c.data.map(function (r) {
+      if (r.statut !== 'Programmé') return r;
+      var m = /(\d{1,2})\s*h\s*(\d{2})?/.exec(r.quand || ''); if (!m || !r.jour) return r;
+      var hiver = 1, decal = /maroc/i.test(r.quand) ? 0 : hiver;
+      var t = Date.parse(r.jour + 'T00:00:00Z') + ((+m[1] - decal) * 60 + (+(m[2] || 0))) * 60000;
+      if (Date.now() < t + 5 * 60000) return r;
+      change = true; return Object.assign({}, r, { statut: 'Fait' });
+    });
+    if (change) { store.calendrier = { status: 'ok', data: rows }; dessiner(); }
+  }
+  function depuis(iso) {
+    var min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (min < 1) return 'à l’instant';
+    if (min < 60) return 'il y a ' + min + ' min';
+    var h = Math.floor(min / 60), m = min % 60;
+    return h < 48 ? 'il y a ' + h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : 'il y a ' + Math.round(h / 24) + ' jours';
+  }
+  // « 08/12 09:29 » (heure du Maroc) → « 08/12 à 9 h 29 (Maroc) · 10 h 29 (Paris) »
+  function heureExacte(s) {
+    var m = /^(\d{2})\/(\d{2}) (\d{1,2}):(\d{2})/.exec(String(s || '')); if (!m) return s || '';
+    var h = +m[3], hp = (h + 1) % 24;
+    return m[1] + '/' + m[2] + ' à ' + h + ' h ' + m[4] + ' (Maroc) · ' + hp + ' h ' + m[4] + ' (Paris)';
+  }
+  function badge() {
+    var b = document.getElementById('mw-badge'); if (!b) return;
+    if (!majAuto && !publieIso) return;
+    b.hidden = false;
+    var lignes = [];
+    [['Google Analytics', 'Google Analytics', 'visites et pages, toutes les heures'], ['Meta', 'Meta', 'pubs, budgets et abonnés, toutes les heures'], ['GHL', 'GHL (CRM)', 'inscrits, indicatifs et RDV, toutes les heures']].forEach(function (s) {
+      if (!majSources[s[0]]) return;
+      var p = perimesAuto.filter(function (x) { return x.source === s[0]; })[0];
+      var hx = heureExacte(majSources[s[0]]), cut = hx.indexOf(' · ');
+      var hMa = cut < 0 ? hx : hx.slice(0, cut), hPa = cut < 0 ? '' : hx.slice(cut);
+      lignes.push(p ? { alerte: true, txt: s[1] + ' : ⚠ ne répond pas, chiffres du ' + hx }
+        : { alerte: false, parts: [[s[1] + ' : '], ['mis à jour le ', 1], [hMa], [hPa + ' · ' + s[2], 1]] });
+    });
+    if (store.inscrits_direct && store.inscrits_direct.status === 'ok') {
+      var hd = dernierInscrit ? heureExacte(dernierInscrit) : '—', cd = hd.indexOf(' · ');
+      lignes.push({ alerte: false, parts: [['Inscriptions en direct (GHL)', 1], ['Direct', 2], [' : dernier inscrit le '], [cd < 0 ? hd : hd.slice(0, cd)], [(cd < 0 ? '' : hd.slice(cd)) + ' · à la minute', 1]] });
+    }
+    if (!lignes.length) lignes.push({ alerte: false, txt: 'Chiffres publiés le ' + new Date(publieIso).toLocaleString('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' (Maroc)' });
+    var box = b.querySelector('.mw-badge-txt'); box.replaceChildren();
+    lignes.forEach(function (l) {
+      var d = document.createElement('span'); d.className = 'mw-src' + (l.alerte ? ' mw-src-alerte' : '');
+      if (l.parts) l.parts.forEach(function (pt) {
+        // pt[1] : 1 = détail masqué sur téléphone, 2 = libellé court affiché sur téléphone seulement
+        if (!pt[1]) { d.append(pt[0]); return; }
+        var s = document.createElement('span'); s.className = pt[1] === 1 ? 'mw-d' : 'mw-m'; s.textContent = pt[0]; d.append(s);
+      });
+      else d.textContent = l.txt;
+      box.append(d);
+    });
+    b.classList.toggle('mw-badge-alerte', lignes.some(function (l) { return l.alerte; }));
+  }
+  function chargerDirect() {
+    if (!token || !LIVE_URL) { store.inscrits_direct = { status: 'error' }; dessiner(); return; }
+    fetch(LIVE_URL + '?t=' + token, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.values) throw new Error(j.result || j.error || 'refusé');
+      if (j.auto) appliquerAuto(j.auto);
+      totalDirect(j);
+      var der = (j.values || []).slice(1).filter(function (r) { return r[0]; }).pop(); dernierInscrit = der ? String(der[0]) : null;
+      var out = loaders.inscrits_direct.fn({ answer: j });
+      store.inscrits_direct = { status: 'ok', data: out.rows };
+    }).catch(function (e) { console.warn('direct', e); if (!store.inscrits_direct || store.inscrits_direct.status !== 'ok') store.inscrits_direct = { status: 'error' }; })
+      .then(function () { dessiner(); badge(); });
+  }
+
+  // Connexion : le mot de passe déverrouille la clé des données (rien n'est vérifié côté serveur).
+  var MEMO = 'mw_app_acces';
+  function u8b64u(a) { var s = ''; a = new Uint8Array(a); for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  // Deux fichiers : data.enc (vue MorningWay) et data-client.enc (vue client). Chaque clé n'ouvre que le sien.
+  function lire(fichier, k) {
+    return fetch(fichier, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('données'); return r.arrayBuffer(); })
+      .then(function (ab) { var buf = new Uint8Array(ab); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, k, buf.slice(12)); });
+  }
+  function ouvrir(cleB64) {
+    return Promise.all([
+      crypto.subtle.importKey('raw', b64u(cleB64), 'AES-GCM', false, ['decrypt']),
+      crypto.subtle.digest('SHA-256', new TextEncoder().encode('live:' + cleB64))
+    ]).then(function (res) {
+      token = hex(res[1]).slice(0, 32);
+      return lire('data.enc', res[0]).catch(function () { return lire('data-client.enc', res[0]); });
+    }).then(function (plain) { afficher(JSON.parse(new TextDecoder().decode(plain))); });
+  }
+  function afficher(bundle) {
+    root.replaceChildren();
+    Object.keys(bundle.datasets).forEach(function (id) { store[id] = { status: 'ok', data: bundle.datasets[id] }; });
+    store.inscrits_direct = { status: 'loading' };
+    calendrierAuto(); setInterval(function () { calendrierAuto(); }, 60000);
+    var bar = document.createElement('div'); bar.className = 'mw-badge'; bar.id = 'mw-badge'; bar.hidden = true;
+    bar.innerHTML = '<span class="mw-badge-dot"></span><span class="mw-badge-txt"></span>';
+    root.appendChild(bar);
+    publieIso = bundle.publieIso || null;
+    root.appendChild(document.getElementById('mw-page').content.cloneNode(true));
+    vue = bundle.vue === 'client' ? 'client' : 'agence';
+    root.querySelectorAll(vue === 'client' ? '[data-vue="agence"]' : '[data-vue="client"]').forEach(function (n) { n.remove(); });
+    var s = root.querySelector('script'); var code = s.textContent; s.remove();
+    (new Function(code))();
+    document.getElementById('mw-foot').hidden = false;
+    document.getElementById('mw-maj').textContent = 'Chiffres publiés le ' + bundle.publie;
+    dessiner();
+    chargerDirect();
+    var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(dessiner, 200); });
+    setInterval(dessiner, 300000);
+    badge(); setInterval(badge, 30000);
+  }
+  function deverrouiller(ident, mdp) {
+    return fetch('acces.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (acces) {
+      var a = acces.comptes[String(ident).trim().toLowerCase()];
+      if (!a) throw new Error('identifiant');
+      return crypto.subtle.importKey('raw', new TextEncoder().encode(mdp), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64u(a.sel), iterations: a.iterations, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      }).then(function (k) {
+        var w = b64u(a.cle);
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.slice(0, 12) }, k, w.slice(12));
+      }).then(function (cle) { return u8b64u(cle); });
+    });
+  }
+  function connexion(msg) {
+    document.getElementById('mw-foot').hidden = true;
+    root.innerHTML = '<form class="mw-login" autocomplete="on">' +
+      '<div class="mw-login-logos"><p class="mw-login-wm"><span>Morning</span><span>Way</span></p></div>' +
+      '<h1>Espace agence</h1><p class="mw-login-sub">Idées, contenu, clients et chiffres de MorningWay.</p>' +
+      '<label>Identifiant<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>' +
+      '<label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>' +
+      '<label class="mw-check"><input name="memo" type="checkbox" checked> Se souvenir de moi sur cet appareil</label>' +
+      '<p class="mw-login-err" role="alert"></p>' +
+      '<button type="submit">Se connecter</button>' +
+      '<p class="mw-login-foot">Accès réservé. Un souci ? <a href="https://wa.me/33658039475?text=Salut%20Gaston%2C%20pour%20info%2C%20je%20n%27arrive%20pas%20%C3%A0%20me%20connecter%20sur%20mon%20dashboard%20MorningWay%20%3A%20https%3A%2F%2Fapp.morningway.fr" target="_blank" rel="noopener">Écris à Gaston sur WhatsApp</a></p></form>';
+    var f = root.querySelector('form'), err = f.querySelector('.mw-login-err'), btn = f.querySelector('button');
+    if (msg) err.textContent = msg;
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      err.textContent = ''; btn.disabled = true; btn.textContent = 'Connexion…';
+      deverrouiller(f.username.value, f.password.value).then(function (cle) {
+        try { (f.memo.checked ? localStorage : sessionStorage).setItem(MEMO, cle); } catch (e) {}
+        return ouvrir(cle);
+      }).catch(function (e) {
+        console.warn(e);
+        btn.disabled = false; btn.textContent = 'Se connecter';
+        err.textContent = 'Identifiant ou mot de passe incorrect.';
+      });
+    });
+  }
+  document.getElementById('mw-sortir').addEventListener('click', function (ev) {
+    ev.preventDefault();
+    try { localStorage.removeItem(MEMO); sessionStorage.removeItem(MEMO); } catch (e) {}
+    location.reload();
+  });
+  if (!window.crypto || !crypto.subtle) { gate('Connexion sécurisée requise', 'Ouvre l’adresse en https://app.morningway.fr'); return; }
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  var memo = null;
+  try { memo = localStorage.getItem(MEMO) || sessionStorage.getItem(MEMO); } catch (e) {}
+  if (memo) ouvrir(memo).catch(function () {
+    try { localStorage.removeItem(MEMO); sessionStorage.removeItem(MEMO); } catch (e) {}
+    connexion('Ton accès a changé : reconnecte-toi.');
+  });
+  else connexion();
+})();
+</script>
+</body>
+</html>
