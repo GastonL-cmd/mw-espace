@@ -120,6 +120,10 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .mw-etat-ok { background: #DCFCE7; color: #166534; }
 .mw-etat-prep { background: #FEF3C7; color: #92400E; }
 .mw-src { font-size: 12px !important; }
+.mw-item .mw-src, .mw-item .mw-chips, .mw-item .mw-det { grid-column: 2; }
+.mw-item .mw-src { color: var(--color-fg-muted); }
+.mw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mw-det summary { font-size: 12px; color: #2446C6; cursor: pointer; }
 .mw-kpis { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 0 0 var(--cds-gap-lg); }
 .mw-kpi { background: #fff; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 14px 16px; }
 .mw-kpi .mw-k-l { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg-muted); }
@@ -263,18 +267,39 @@ dash.draw('agence', function (box) { listeIdees(box, 'agence', 'Idées agence', 
 dash.draw('contenu', function (box) { listeIdees(box, 'contenu', 'Idées de contenu', 'Blog, reels, posts : ce qui reste à produire ou à améliorer.', false); });
 dash.draw('process', function (box) {
   var d = dash.data('process-webinar'); if (d.status !== 'ok') return; box.replaceChildren();
-  var aR = d.data.filter(function (x) { return x.statut === 'À reproduire'; }).length;
-  box.append(el('h2', 'mw-h2', 'Process Webinar'), el('p', 'mw-sub', 'Tout ce qu’il faut faire pour lancer un webinaire client, tiré du webi d’Ethic Invest du 10/12/2026 (itérations du 02 au 08/12). « À reproduire » : en place chez Ethic Invest, à refaire. « À améliorer » : leçon pas encore appliquée. ' + aR + ' à reproduire, ' + (d.data.length - aR) + ' à améliorer.'));
+  var CL = [['ei', 'Rachid'], ['fd', 'François']];
+  box.append(el('h2', 'mw-h2', 'Process Webinar'), el('p', 'mw-sub', 'Tout ce qu’il faut faire pour lancer un webinaire client. Chaque leçon tirée d’un webi (Rachid, François…) arrive ici d’elle-même, chaque soir, et devient « à faire » chez les autres clients. Sous chaque point : où en est chaque client.'));
+  var res = el('div', 'mw-grid');
+  CL.forEach(function (c) {
+    var n = {}; d.data.forEach(function (x) { var e = x.clients && x.clients[c[0]] ? x.clients[c[0]].etat : 'Non évalué'; n[e] = (n[e] || 0) + 1; });
+    var k = el('article', 'mw-card'); k.append(el('h3', null, c[1]));
+    k.append(el('p', null, Object.keys(n).map(function (e) { return n[e] + ' ' + e.toLowerCase(); }).join(' · ')));
+    res.append(k);
+  });
+  box.append(res);
   var phases = [];
   d.data.forEach(function (x) { if (phases.indexOf(x.phase) < 0) phases.push(x.phase); });
-  var n = 0;
+  var num = 0;
   phases.forEach(function (ph) {
     var items = d.data.filter(function (x) { return x.phase === ph; });
     box.append(el('p', 'mw-theme', ph + ' · ' + items.length));
     var l = el('div', 'mw-list');
     items.forEach(function (x) {
-      n++; var it = el('div', 'mw-item'); var t = el('p'); var b = el('strong', null, x.titre); t.append(b, document.createTextNode(' : ' + x.detail));
-      it.append(el('span', 'mw-n', 'n° ' + n), t, el('span', 'mw-st' + (x.statut === 'À reproduire' ? ' mw-st-cours' : ' mw-st-attente'), x.statut));
+      num++; var it = el('div', 'mw-item'); var t = el('p'); t.append(el('strong', null, x.titre), document.createTextNode(' : ' + x.detail));
+      var chips = el('div', 'mw-chips');
+      CL.forEach(function (c) {
+        var st = x.clients && x.clients[c[0]] ? x.clients[c[0]] : { etat: 'Non évalué', note: '' };
+        var cls = /En place/.test(st.etat) ? ' mw-st-cours' : /Sans objet|Non évalué/.test(st.etat) ? '' : ' mw-st-attente';
+        var ch = el('span', 'mw-st' + cls, c[1] + ' : ' + st.etat); if (st.note) ch.title = st.note; chips.append(ch);
+      });
+      var src = el('p', 'mw-src', 'Origine : ' + (x.origine || '—'));
+      it.append(el('span', 'mw-n', 'n° ' + num), t, chips, src);
+      var notes = CL.filter(function (c) { return x.clients && x.clients[c[0]] && x.clients[c[0]].note; });
+      if (notes.length) {
+        var det = el('details', 'mw-det'); det.append(el('summary', null, 'Détail par client'));
+        notes.forEach(function (c) { det.append(el('p', 'mw-src', c[1] + ' : ' + x.clients[c[0]].note)); });
+        it.append(det);
+      }
       l.append(it);
     });
     box.append(l);
