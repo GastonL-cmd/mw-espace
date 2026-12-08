@@ -446,7 +446,7 @@ dash.draw('axes', function (box) {
       lignes.push(p ? { alerte: true, txt: s[1] + ' : ⚠ ne répond pas, chiffres du ' + hx }
         : { alerte: false, parts: [[s[1] + ' : '], ['mis à jour le ', 1], [hMa], [hPa + ' · ' + s[2], 1]] });
     });
-    if (store.inscrits_direct && store.inscrits_direct.status === 'ok') {
+    if (false) { // pas d'inscriptions en direct dans l'espace MorningWay
       var hd = dernierInscrit ? heureExacte(dernierInscrit) : '—', cd = hd.indexOf(' · ');
       lignes.push({ alerte: false, parts: [['Inscriptions en direct (GHL)', 1], ['Direct', 2], [' : dernier inscrit le '], [cd < 0 ? hd : hd.slice(0, cd)], [(cd < 0 ? '' : hd.slice(cd)) + ' · à la minute', 1]] });
     }
