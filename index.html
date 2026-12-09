@@ -368,14 +368,14 @@ dash.draw('ga', function (box) {
 });
 var ETATS = { 'Submitted and indexed': 'Indexée', 'Indexed, not submitted in sitemap': 'Indexée (hors plan de site)', 'Discovered - currently not indexed': 'Découverte, pas encore indexée',
   'Crawled - currently not indexed': 'Explorée, pas indexée', 'URL is unknown to Google': 'Inconnue de Google', 'Duplicate, Google chose different canonical than user': 'Doublon : Google a choisi une autre adresse',
-  'Alternate page with proper canonical tag': 'Page alternative (canonique ailleurs)', 'Page with redirect': 'Redirection', 'Excluded by ‘noindex’ tag': 'Exclue (noindex)', 'Not found (404)': 'Introuvable (404)' };
+  'Alternate page with proper canonical tag': 'Page alternative (canonique ailleurs)', 'Page with redirect': 'Redirection', 'Excluded by ‘noindex’ tag': 'Exclue (noindex)', 'Not found (404)': 'Introuvable (404)', 'Soft 404': 'Vue comme page vide (soft 404)' };
 function etatFr(e) { return ETATS[e] || e || '—'; }
 dash.draw('gsc', function (box) {
   var r = dash.data('gsc_resume'), inf = dash.data('gsc_info'), ix = dash.data('gsc_index');
   box.replaceChildren();
   var i = inf.status === 'ok' ? inf.data[0] : null;
   if (!i) { box.append(el('p', 'mw-sub', 'Pas encore de relevé Search Console.')); return; }
-  box.append(el('p', 'mw-sub', '28 jours (Google publie ses chiffres avec 2 à 3 jours de retard). Relevé du ' + i.maj + ' (Maroc), une fois par jour.' + (i.erreur ? ' Erreur : ' + i.erreur : '')));
+  box.append(el('p', 'mw-sub', '28 jours (Google publie ses chiffres avec 2 à 3 jours de retard). Relevé du ' + i.maj + ' (Maroc), chaque lundi par Claude dans Search Console.' + (i.erreur ? ' Erreur : ' + i.erreur : '')));
   if (r.status === 'ok' && r.data.length) {
     var k = el('div', 'mw-kpis');
     r.data.forEach(function (x) {
