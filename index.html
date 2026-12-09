@@ -183,6 +183,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
     <h2 class="mw-h2">Chiffres de l'agence</h2>
     <p class="mw-sub">Google Analytics (site morningway.fr et blog), relevé toutes les heures, 28 derniers jours comparés aux 28 d'avant. Les autres sources restent à brancher : aucun chiffre n'est affiché sans sa source.</p>
     <div data-draw="ga"></div>
+    <h3 class="mw-h2" style="margin-top:var(--cds-gap-lg)">Comportement des visiteurs · Clarity</h3>
+    <div data-draw="clarity"></div>
     <h3 class="mw-theme">Autres sources</h3>
     <div class="mw-grid" data-draw="chiffres"></div>
   </section>
@@ -360,6 +362,42 @@ dash.draw('ga', function (box) {
   var p = dash.data('ga_pages'), so = dash.data('ga_sources');
   if (p.status === 'ok') table('Pages les plus vues · 28 jours', [['Page'], ['Vues', 1], ['Visiteurs', 1]], p.data.map(function (x) { return [(x.lieu === 'Blog' ? 'blog' : 'site') + ' ' + x.page, x.vues, x.visiteurs]; }));
   if (so.status === 'ok') table('D’où viennent les visites · 28 jours', [['Canal'], ['Sessions', 1]], so.data.map(function (x) { return [x.canal, x.sessions]; }));
+});
+var CL = {
+  Traffic: ['Trafic', { totalSessionCount: 'Sessions', distinctUserCount: 'Visiteurs', distantUserCount: 'Visiteurs', totalBotSessionCount: 'Sessions de robots', pagesPerSessionPercentage: 'Pages par session', PagesPerSessionPercentage: 'Pages par session' }],
+  ScrollDepth: ['Défilement', { averageScrollDepth: 'Défilement moyen (%)' }],
+  EngagementTime: ['Temps passé', { totalTime: 'Temps total (s)', activeTime: 'Temps actif (s)' }],
+  RageClickCount: ['Clics de rage', {}], DeadClickCount: ['Clics sans effet', {}], QuickbackClick: ['Retours rapides', {}],
+  ExcessiveScroll: ['Défilement excessif', {}], ScriptErrorCount: ['Erreurs de script', {}], ErrorClickCount: ['Clics sur erreur', {}]
+};
+var CL_COMMUN = { sessionsWithMetricPercentage: '% des sessions' };
+dash.draw('clarity', function (box) {
+  var c = dash.data('clarity'), inf = dash.data('clarity_info');
+  box.replaceChildren();
+  if (c.status !== 'ok') { box.append(el('p', 'mw-sub', 'Pas encore de relevé Clarity (clé d’export à poser dans le script, ou premier relevé en attente).')); return; }
+  var i = inf.status === 'ok' ? inf.data[0] : {};
+  box.append(el('p', 'mw-sub', '3 derniers jours, site et blog ensemble (l’API Clarity ne donne pas plus). Relevé du ' + (i.maj || '—') + ' (Maroc), toutes les 8 heures.' + (i.erreur ? ' Dernier essai en erreur : ' + i.erreur : '')));
+  var k = el('div', 'mw-kpis');
+  c.data.forEach(function (m) {
+    var def = CL[m.metrique] || [m.metrique, {}];
+    Object.keys(m.champs || {}).forEach(function (f) {
+      var lib = def[1][f] || CL_COMMUN[f]; if (!lib) return;
+      var v = Number(m.champs[f]); if (isNaN(v)) return;
+      var card = el('div', 'mw-kpi');
+      card.append(el('p', 'mw-k-l', def[0] + ' · ' + lib), el('p', 'mw-k-v', (Math.round(v * 10) / 10).toLocaleString('fr-FR')));
+      k.append(card);
+    });
+  });
+  box.append(k);
+  var p = dash.data('clarity_pages');
+  if (p.status === 'ok' && p.data.length) {
+    box.append(el('p', 'mw-theme', 'Pages les plus visitées · 3 jours (Clarity)'));
+    var t = el('table', 'mw-tbl'), tr = el('tr'); tr.append(el('th', null, 'Page'), el('th', 'n', 'Sessions')); t.append(tr);
+    var agg = {}; p.data.forEach(function (x) { var k = (x.lieu === 'Blog' ? 'blog ' : 'site ') + x.page.split('?')[0]; agg[k] = (agg[k] || 0) + x.sessions; });
+    Object.keys(agg).filter(function (k) { return agg[k] > 0; }).sort(function (a, b) { return agg[b] - agg[a]; })
+      .forEach(function (k) { var r = el('tr'); r.append(el('td', null, k), el('td', 'n', fmt(agg[k]))); t.append(r); });
+    box.append(t);
+  }
 });
 dash.draw('axes', function (box) {
   var d = dash.data('axes'); if (d.status !== 'ok') return; box.replaceChildren();
