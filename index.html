@@ -364,7 +364,7 @@ dash.draw('ga', function (box) {
   if (so.status === 'ok') table('D’où viennent les visites · 28 jours', [['Canal'], ['Sessions', 1]], so.data.map(function (x) { return [x.canal, x.sessions]; }));
 });
 var CL = {
-  Traffic: ['Trafic', { totalSessionCount: 'Sessions', distinctUserCount: 'Visiteurs', distantUserCount: 'Visiteurs', totalBotSessionCount: 'Sessions de robots', pagesPerSessionPercentage: 'Pages par session', PagesPerSessionPercentage: 'Pages par session' }],
+  Traffic: ['Trafic', { totalSessionCount: 'Sessions', distinctUserCount: 'Visiteurs', distantUserCount: 'Visiteurs', totalBotSessionCount: 'Robots (déjà exclus)', pagesPerSessionPercentage: 'Pages par session', PagesPerSessionPercentage: 'Pages par session' }],
   ScrollDepth: ['Défilement', { averageScrollDepth: 'Défilement moyen (%)' }],
   EngagementTime: ['Temps passé', { totalTime: 'Temps total (s)', activeTime: 'Temps actif (s)' }],
   RageClickCount: ['Clics de rage', {}], DeadClickCount: ['Clics sans effet', {}], QuickbackClick: ['Retours rapides', {}],
