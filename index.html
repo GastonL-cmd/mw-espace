@@ -120,6 +120,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .mw-etat-ok { background: #DCFCE7; color: #166534; }
 .mw-etat-prep { background: #FEF3C7; color: #92400E; }
 .mw-src { font-size: 12px !important; }
+.mw-ok { color: var(--color-ok); font-weight: 600; } .mw-ko { color: var(--color-bad); font-weight: 600; }
 .mw-item .mw-src, .mw-item .mw-chips, .mw-item .mw-det { grid-column: 2; }
 .mw-item .mw-src { color: var(--color-fg-muted); }
 .mw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -183,6 +184,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
     <h2 class="mw-h2">Chiffres de l'agence</h2>
     <p class="mw-sub">Google Analytics (site morningway.fr et blog), relevé toutes les heures, 28 derniers jours comparés aux 28 d'avant. Les autres sources restent à brancher : aucun chiffre n'est affiché sans sa source.</p>
     <div data-draw="ga"></div>
+    <h3 class="mw-h2" style="margin-top:var(--cds-gap-lg)">Google · Search Console</h3>
+    <div data-draw="gsc"></div>
     <h3 class="mw-h2" style="margin-top:var(--cds-gap-lg)">Comportement des visiteurs · Clarity</h3>
     <div data-draw="clarity"></div>
     <h3 class="mw-theme">Autres sources</h3>
@@ -362,6 +365,52 @@ dash.draw('ga', function (box) {
   var p = dash.data('ga_pages'), so = dash.data('ga_sources');
   if (p.status === 'ok') table('Pages les plus vues · 28 jours', [['Page'], ['Vues', 1], ['Visiteurs', 1]], p.data.map(function (x) { return [(x.lieu === 'Blog' ? 'blog' : 'site') + ' ' + x.page, x.vues, x.visiteurs]; }));
   if (so.status === 'ok') table('D’où viennent les visites · 28 jours', [['Canal'], ['Sessions', 1]], so.data.map(function (x) { return [x.canal, x.sessions]; }));
+});
+var ETATS = { 'Submitted and indexed': 'Indexée', 'Indexed, not submitted in sitemap': 'Indexée (hors plan de site)', 'Discovered - currently not indexed': 'Découverte, pas encore indexée',
+  'Crawled - currently not indexed': 'Explorée, pas indexée', 'URL is unknown to Google': 'Inconnue de Google', 'Duplicate, Google chose different canonical than user': 'Doublon : Google a choisi une autre adresse',
+  'Alternate page with proper canonical tag': 'Page alternative (canonique ailleurs)', 'Page with redirect': 'Redirection', 'Excluded by ‘noindex’ tag': 'Exclue (noindex)', 'Not found (404)': 'Introuvable (404)' };
+function etatFr(e) { return ETATS[e] || e || '—'; }
+dash.draw('gsc', function (box) {
+  var r = dash.data('gsc_resume'), inf = dash.data('gsc_info'), ix = dash.data('gsc_index');
+  box.replaceChildren();
+  var i = inf.status === 'ok' ? inf.data[0] : null;
+  if (!i) { box.append(el('p', 'mw-sub', 'Pas encore de relevé Search Console.')); return; }
+  box.append(el('p', 'mw-sub', '28 jours (Google publie ses chiffres avec 2 à 3 jours de retard). Relevé du ' + i.maj + ' (Maroc), une fois par jour.' + (i.erreur ? ' Erreur : ' + i.erreur : '')));
+  if (r.status === 'ok' && r.data.length) {
+    var k = el('div', 'mw-kpis');
+    r.data.forEach(function (x) {
+      [['impressions', 'Affichages dans Google'], ['clics', 'Clics depuis Google'], ['position', 'Position moyenne']].forEach(function (m) {
+        var c = el('div', 'mw-kpi'); c.append(el('p', 'mw-k-l', x.lieu + ' · ' + m[1]), el('p', 'mw-k-v', x[m[0]] == null ? '—' : (Math.round(x[m[0]] * 10) / 10).toLocaleString('fr-FR'))); k.append(c);
+      });
+    });
+    box.append(k);
+  } else box.append(el('p', 'mw-sub', 'Aucun affichage dans Google sur la période.'));
+  function table(titre, entetes, lignes, vide) {
+    box.append(el('p', 'mw-theme', titre));
+    if (!lignes.length) { box.append(el('p', 'mw-sub', vide)); return; }
+    var t = el('table', 'mw-tbl'), tr = el('tr');
+    entetes.forEach(function (h) { tr.append(el('th', h[1] ? 'n' : null, h[0])); }); t.append(tr);
+    lignes.forEach(function (l) { var x = el('tr'); l.forEach(function (v, j) { var td = el('td', entetes[j][1] ? 'n' : (entetes[j][2] || null), typeof v === 'number' ? (Math.round(v * 10) / 10).toLocaleString('fr-FR') : v); x.append(td); }); t.append(x); });
+    box.append(t);
+  }
+  var q = dash.data('gsc_recherches');
+  table('Mots-clés : ce que les gens tapent dans Google avant de vous voir · 28 jours', [['Recherche'], ['Clics', 1], ['Affichages', 1], ['Position', 1]],
+    q.status === 'ok' ? q.data.map(function (x) { return [x.recherche, x.clics, x.impressions, x.position]; }) : [],
+    'Aucune recherche enregistrée (Google masque les recherches trop rares).');
+  var pg = dash.data('gsc_pages');
+  table('Pages qui apparaissent dans Google · 28 jours', [['Page'], ['Clics', 1], ['Affichages', 1], ['Position', 1]],
+    pg.status === 'ok' ? pg.data.map(function (x) { return [(x.lieu === 'Blog' ? 'blog ' : 'site ') + x.page, x.clics, x.impressions, x.position]; }) : [], 'Aucune page affichée dans Google sur la période.');
+  if (ix.status === 'ok' && ix.data.length) {
+    var ok = ix.data.filter(function (x) { return x.verdict === 'PASS'; }).length;
+    box.append(el('p', 'mw-theme', 'Indexation · ' + ok + ' pages sur ' + ix.data.length + ' sont dans Google'));
+    var lignes = ix.data.slice().sort(function (a, b) { return (a.verdict === 'PASS') - (b.verdict === 'PASS') || (a.lieu < b.lieu ? -1 : 1); });
+    var t = el('table', 'mw-tbl'), tr = el('tr'); ['Page', 'État', 'Dernière visite de Google'].forEach(function (h) { tr.append(el('th', null, h)); }); t.append(tr);
+    lignes.forEach(function (x) {
+      var row = el('tr'); row.append(el('td', null, (x.lieu === 'Blog' ? 'blog ' : x.lieu === 'Site' ? 'site ' : '') + x.page), el('td', x.verdict === 'PASS' ? 'mw-ok' : 'mw-ko', etatFr(x.etat)), el('td', null, x.exploree ? x.exploree.slice(8, 10) + '/' + x.exploree.slice(5, 7) : 'jamais'));
+      t.append(row);
+    });
+    box.append(t);
+  }
 });
 var CL = {
   Traffic: ['Trafic', { totalSessionCount: 'Sessions', distinctUserCount: 'Visiteurs', distantUserCount: 'Visiteurs', totalBotSessionCount: 'Robots (déjà exclus)', pagesPerSessionPercentage: 'Pages par session', PagesPerSessionPercentage: 'Pages par session' }],
